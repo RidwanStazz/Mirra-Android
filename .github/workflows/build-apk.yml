@@ -1,0 +1,80 @@
+name: Build Mirra Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Siapkan Folder Web Fallback & Install Capacitor
+        run: |
+          mkdir -p www
+          echo '<!DOCTYPE html><html><body style="background:#FFF8F9;color:#2D2427;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center;padding:24px;"><div><h2>Mirra</h2><p>Pastikan koneksi internet aktif, lalu buka ulang aplikasi.</p></div></body></html>' > www/index.html
+          npm install
+
+      - name: Generate Project Android
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Tambah Izin Notifikasi Android (Android 13+)
+        run: |
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(p, "utf8");
+            const perms = [
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.SCHEDULE_EXACT_ALARM",
+              "android.permission.VIBRATE"
+            ];
+            for (const perm of perms) {
+              if (!xml.includes(perm)) {
+                xml = xml.replace("<application", `<uses-permission android:name="${perm}" />\n    <application`);
+              }
+            }
+            fs.writeFileSync(p, xml);
+            console.log("Izin notifikasi berhasil ditambahkan ke AndroidManifest.xml!");
+          '
+
+      - name: Pasang Ikon Mirra Otomatis
+        run: |
+          if curl -fsSL "https://mirra-c67.pages.dev/icon-512.png" -o app-icon.png && [ -s app-icon.png ]; then
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            for dir in android/app/src/main/res/mipmap-*dpi; do
+              cp app-icon.png "$dir/ic_launcher.png"
+              cp app-icon.png "$dir/ic_launcher_round.png"
+            done
+            echo "Ikon Mirra berhasil dipasang!"
+          else
+            echo "Ikon belum ditemukan di URL, lanjut pakai ikon bawaan."
+          fi
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mirra-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk

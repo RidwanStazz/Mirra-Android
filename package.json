@@ -1,15 +1,14 @@
 {
-  "appId": "com.markone.mirra",
-  "appName": "Mirra",
-  "webDir": "www",
-  "server": {
-    "url": "https://mirra-c67.pages.dev",
-    "cleartext": false
+  "name": "mirra-android",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/local-notifications": "^8.0.0"
   },
-  "plugins": {
-    "LocalNotifications": {
-      "smallIcon": "ic_launcher",
-      "iconColor": "#E88B9C"
-    }
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
   }
 }

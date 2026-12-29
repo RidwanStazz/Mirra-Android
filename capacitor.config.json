@@ -3,7 +3,7 @@
   "appName": "Mirra",
   "webDir": "www",
   "server": {
-    "url": "https://https://mirra-c67.pages.dev",
+    "url": "https://mirra-c67.pages.dev",
     "cleartext": false
   },
   "plugins": {
